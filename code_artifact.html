@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>16.12.2026 // 00:00:00 MSK</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        /* Базовая палитра: глубокий черный фон и кроваво-красный LED-спектр */
+        :root {
+            --bg-void: #030304;
+            --led-on: #ff1a1a;
+            --led-core: #ff6b6b;
+            --led-off: #1e0303;
+            --led-glow: rgba(255, 26, 26, 0.75);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-void);
+            color: #7a7a7e;
+            font-family: 'Share Tech Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            overflow: hidden;
+        }
+
+        /* Контейнер фонового черепа с мягким растворением краев в черноту */
+        .skull-stage {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .skull-wrapper {
+            position: relative;
+            width: min(92vw, 86vh, 720px);
+            height: min(92vw, 86vh, 720px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Радиальная маска для плавного слияния квадратного изображения с черным фоном */
+            -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 44%, rgba(0,0,0,0) 74%);
+            mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 44%, rgba(0,0,0,0) 74%);
+            animation: skullBreathe 7s ease-in-out infinite;
+        }
+
+        @keyframes skullBreathe {
+            0%, 100% { transform: scale(1); filter: contrast(1.08) brightness(0.88); }
+            50% { transform: scale(1.018); filter: contrast(1.16) brightness(0.96); }
+        }
+
+        /* Слои черепа для хроматической аберрации и глитч-смещений */
+        .skull-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            mix-blend-mode: screen;
+            transition: transform 0.04s steps(2), opacity 0.04s steps(2);
+        }
+
+        .skull-base {
+            opacity: 0.86;
+            z-index: 2;
+        }
+
+        .skull-red {
+            opacity: 0.22;
+            filter: sepia(1) saturate(1000%) hue-rotate(-50deg) brightness(0.85);
+            transform: translate(-2px, 0);
+            z-index: 1;
+        }
+
+        .skull-cyan {
+            opacity: 0.2;
+            filter: sepia(1) saturate(800%) hue-rotate(140deg) brightness(0.85);
+            transform: translate(2px, 0);
+            z-index: 1;
+        }
+
+        .skull-slice {
+            opacity: 0;
+            z-index: 3;
+        }
+
+        /* Активный импульс VHS-глитча на фоне */
+        body.glitch-active .skull-red {
+            opacity: 0.72;
+            transform: translate(-11px, 2px);
+        }
+
+        body.glitch-active .skull-cyan {
+            opacity: 0.68;
+            transform: translate(11px, -2px);
+        }
+
+        body.glitch-active .skull-base {
+            transform: translate(3px, -1px);
+            opacity: 0.95;
+        }
+
+        body.glitch-active .skull-slice {
+            opacity: 0.92;
+        }
+
+        /* Холст аналогового зерна и статических помех */
+        #noiseCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0.09;
+            mix-blend-mode: screen;
+        }
+
+        /* Горизонтальные линии развертки CRT-монитора */
+        .crt-scanlines {
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 2px,
+                rgba(0, 0, 0, 0.58) 3px,
+                rgba(0, 0, 0, 0.58) 4px
+            );
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        /* Движущаяся полоса VHS-трекинга */
+        .vhs-tracking-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            height: 26px;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.035) 45%,
+                rgba(255, 26, 26, 0.03) 55%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            z-index: 13;
+            pointer-events: none;
+            animation: trackingSweep 6.5s linear infinite;
+        }
+
+        @keyframes trackingSweep {
+            0% { top: -35px; }
+            100% { top: 105vh; }
+        }
+
+        /* Глубокое затемнение по периметру экрана */
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(3, 3, 4, 0.05) 35%, rgba(3, 3, 4, 0.88) 82%, #030304 100%);
+            z-index: 11;
+            pointer-events: none;
+        }
+
+        /* Корпус тактического LED-детонатора из темного дымчатого стекла */
+        .detonator-panel {
+            position: relative;
+            background: linear-gradient(180deg, rgba(12, 6, 7, 0.78) 0%, rgba(4, 2, 2, 0.9) 100%);
+            border: 1px solid rgba(90, 22, 24, 0.42);
+            box-shadow:
+                0 24px 64px rgba(0, 0, 0, 0.95),
+                0 0 40px rgba(255, 26, 26, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.9),
+                inset 0 0 26px rgba(120, 0, 0, 0.14);
+            backdrop-filter: blur(4px);
+            transition: transform 0.04s steps(2), box-shadow 0.04s steps(2);
+        }
+
+        /* Диагональный блик защитного стекла дисплея */
+        .glass-reflection {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                115deg,
+                rgba(255, 255, 255, 0.04) 0%,
+                rgba(255, 255, 255, 0.01) 44%,
+                rgba(255, 255, 255, 0) 45%
+            );
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        body.glitch-active .detonator-panel {
+            transform: translate(-3px, 1px) skewX(1.2deg);
+            box-shadow:
+                -4px 0 18px rgba(255, 26, 26, 0.4),
+                4px 0 18px rgba(0, 230, 255, 0.3),
+                inset 0 0 30px rgba(255, 26, 26, 0.25);
+        }
+
+        /* === ГЕОМЕТРИЯ 7-СЕГМЕНТНОГО LED-ИНДИКАТОРА (HTML/CSS) === */
+        .led-digit {
+            position: relative;
+            width: clamp(26px, 5.6vw, 48px);
+            height: clamp(48px, 10.2vw, 88px);
+            display: inline-block;
+        }
+
+        .seg {
+            position: absolute;
+            background-color: var(--led-off);
+            border-radius: 2px;
+            transition: background-color 0.04s linear, box-shadow 0.04s linear;
+        }
+
+        /* Горизонтальные сегменты (a, g, d) */
+        .seg-h {
+            left: 16%;
+            width: 68%;
+            height: 9.5%;
+            clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
+        }
+
+        /* Вертикальные сегменты (f, b, e, c) */
+        .seg-v {
+            width: 16.5%;
+            height: 39%;
+            clip-path: polygon(50% 0%, 100% 12%, 100% 88%, 50% 100%, 0% 88%, 0% 12%);
+        }
+
+        .seg-a { top: 3%; }
+        .seg-g { top: 45.25%; }
+        .seg-d { bottom: 3%; }
+
+        .seg-f { top: 8.5%; left: 3%; }
+        .seg-b { top: 8.5%; right: 3%; }
+        .seg-e { bottom: 8.5%; left: 3%; }
+        .seg-c { bottom: 8.5%; right: 3%; }
+
+        /* Активный светящийся сегмент */
+        .seg.on {
+            background-color: var(--led-on);
+            box-shadow:
+                0 0 4px var(--led-core),
+                0 0 12px var(--led-on),
+                0 0 24px var(--led-glow);
+            z-index: 2;
+        }
+
+        /* Двоеточия разделителей */
+        .led-colon {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: clamp(10px, 2vw, 18px);
+            padding-bottom: 18px;
+        }
+
+        .led-colon-dot {
+            width: clamp(5px, 0.9vw, 8px);
+            height: clamp(5px, 0.9vw, 8px);
+            background-color: var(--led-on);
+            border-radius: 1px;
+            box-shadow:
+                0 0 4px var(--led-core),
+                0 0 12px var(--led-on),
+                0 0 22px var(--led-glow);
+            animation: colonBlink 1s steps(2, start) infinite;
+        }
+
+        @keyframes colonBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.14; }
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between items-center min-h-screen px-4 py-5">
+
+    <!-- Задний план: гранжевый череп Карателя с хроматическим расслоением и глитч-срезами -->
+    <div class="skull-stage" aria-hidden="true">
+        <div class="skull-wrapper" id="skullWrapper">
+            <img id="skullRed" class="skull-layer skull-red" src="_ (2)_2.jpg" alt="">
+            <img id="skullCyan" class="skull-layer skull-cyan" src="_ (2)_2.jpg" alt="">
+            <img id="skullBase" class="skull-layer skull-base" src="_ (2)_2.jpg" alt="Punisher Skull">
+            <img id="skullSlice" class="skull-layer skull-slice" src="_ (2)_2.jpg" alt="">
+        </div>
+    </div>
+
+    <!-- Атмосферные слои помех поверх сцены -->
+    <canvas id="noiseCanvas" aria-hidden="true"></canvas>
+    <div class="vignette-overlay" aria-hidden="true"></div>
+    <div class="crt-scanlines" aria-hidden="true"></div>
+    <div class="vhs-tracking-bar" aria-hidden="true"></div>
+
+    <!-- Верхняя строка статуса времени -->
+    <header class="w-full max-w-4xl flex items-center justify-center z-20 pt-1">
+        <div class="flex items-center gap-2 text-[11px] sm:text-xs tracking-[0.28em] text-neutral-500 uppercase">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-red-600 shadow-[0_0_8px_#ff1a1a] animate-pulse"></span>
+            <span>16.12.2026 // 00:00:00 MSK</span>
+        </div>
+    </header>
+
+    <!-- Центральный блок LED-таймера детонатора -->
+    <main id="timerMain" class="z-20 flex flex-col items-center justify-center w-full max-w-3xl my-auto">
+        <div class="detonator-panel rounded-md px-5 py-6 sm:px-9 sm:py-8 md:px-11 md:py-9 w-full">
+            <div class="glass-reflection"></div>
+
+            <!-- Сетка разрядов DD : HH : MM : SS -->
+            <div class="relative z-10 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-y-6 gap-x-3">
+                <!-- Дни -->
+                <div class="flex flex-col items-center">
+                    <div id="groupDays" class="flex items-center gap-1.5 sm:gap-2"></div>
+                    <span class="text-[10px] tracking-[0.34em] text-red-950/90 font-semibold mt-3 uppercase">DAYS</span>
+                </div>
+
+                <div class="hidden sm:flex led-colon" aria-hidden="true">
+                    <span class="led-colon-dot"></span>
+                    <span class="led-colon-dot"></span>
+                </div>
+
+                <!-- Часы -->
+                <div class="flex flex-col items-center">
+                    <div id="groupHours" class="flex items-center gap-1.5 sm:gap-2"></div>
+                    <span class="text-[10px] tracking-[0.34em] text-red-950/90 font-semibold mt-3 uppercase">HRS</span>
+                </div>
+
+                <div class="hidden sm:flex led-colon" aria-hidden="true">
+                    <span class="led-colon-dot"></span>
+                    <span class="led-colon-dot"></span>
+                </div>
+
+                <!-- Минуты -->
+                <div class="flex flex-col items-center">
+                    <div id="groupMinutes" class="flex items-center gap-1.5 sm:gap-2"></div>
+                    <span class="text-[10px] tracking-[0.34em] text-red-950/90 font-semibold mt-3 uppercase">MIN</span>
+                </div>
+
+                <div class="hidden sm:flex led-colon" aria-hidden="true">
+                    <span class="led-colon-dot"></span>
+                    <span class="led-colon-dot"></span>
+                </div>
+
+                <!-- Секунды -->
+                <div class="flex flex-col items-center">
+                    <div id="groupSeconds" class="flex items-center gap-1.5 sm:gap-2"></div>
+                    <span class="text-[10px] tracking-[0.34em] text-red-950/90 font-semibold mt-3 uppercase">SEC</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модульный финальный блок, который откроется на 00:00:00:00 -->
+    <section id="finale-container" class="hidden z-20 flex-col items-center justify-center w-full max-w-xl my-auto text-center">
+        <div class="detonator-panel rounded-md p-7 sm:p-10 w-full border-red-700/60">
+            <div class="glass-reflection"></div>
+            <div class="relative z-10 flex flex-col items-center">
+                <div class="text-[11px] tracking-[0.35em] text-red-500 uppercase mb-4 animate-pulse">
+                    00 : 00 : 00 : 00
+                </div>
+
+                <!-- Слот под будущую картинку и/или ссылку -->
+                <div id="finale-payload" class="w-full border border-red-950/80 bg-black/85 rounded p-6 mb-5 text-xs sm:text-sm text-neutral-400 tracking-widest uppercase">
+                    [ PAYLOAD SLOT // READY ]
+                </div>
+
+                <button id="resetPreviewBtn" class="hidden text-[10px] tracking-[0.25em] uppercase px-3.5 py-1.5 border border-neutral-800 hover:border-red-800 text-neutral-500 hover:text-red-400 transition cursor-pointer">
+                    [ RETURN ]
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Нижняя панель с незаметными сервисными кнопками -->
+    <footer class="w-full max-w-5xl flex items-center justify-between text-[10px] tracking-[0.22em] text-neutral-700 z-20">
+        <div class="flex items-center gap-3">
+            <span>UTC+03:00</span>
+            <button id="bgSwapBtn" class="opacity-45 hover:opacity-100 hover:text-neutral-300 transition-opacity cursor-pointer uppercase" title="Загрузить локальный файл фона">
+                [ BG ]
+            </button>
+            <input type="file" id="bgFileInput" accept="image/*" class="hidden">
+        </div>
+
+        <button id="testZeroBtn" class="opacity-45 hover:opacity-100 hover:text-red-500 transition-opacity cursor-pointer uppercase">
+            [ TEST 00:00 ]
+        </button>
+    </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Целевая дата: 16 декабря 2026 года, 00:00:00 по Москве (UTC+3)
+            const TARGET_MS = new Date('2026-12-16T00:00:00+03:00').getTime();
+
+            // === 1. ВЫСОКОДЕТАЛИЗИРОВАННЫЙ FALLBACK ЧЕРЕПА (ЕСЛИ ВНЕШНИЙ ФАЙЛ НЕ НАЙДЕН В SANDBOX) ===
+            function generateDistressedSkullDataURI() {
+                const size = 680;
+                const c = document.createElement('canvas');
+                c.width = size;
+                c.height = size;
+                const ctx = c.getContext('2d');
+
+                // Детерминированный ГПСЧ
+                let seed = 16122026;
+                const rand = () => {
+                    seed = (seed * 1664525 + 1013904223) % 4294967296;
+                    return seed / 4294967296;
+                };
+
+                ctx.fillStyle = '#030304';
+                ctx.fillRect(0, 0, size, size);
+
+                const mask = document.createElement('canvas');
+                mask.width = size;
+                mask.height = size;
+                const m = mask.getContext('2d');
+
+                m.save();
+                m.translate(size / 2, size / 2);
+                m.fillStyle = '#f2f4f7';
+
+                // Основной силуэт черепа и 4 длинных клыка-потека
+                m.beginPath();
+                m.moveTo(-152, -55);
+                m.bezierCurveTo(-158, -162, -88, -216, 0, -216);
+                m.bezierCurveTo(88, -216, 158, -162, 152, -55);
+                m.lineTo(164, -22);
+                m.lineTo(148, 18);
+                m.lineTo(126, 28);
+                m.lineTo(138, 46);
+                m.lineTo(106, 56);
+                m.lineTo(86, 52);
+                // 4-й правый клык
+                m.lineTo(80, 158);
+                m.lineTo(70, 192);
+                m.lineTo(62, 145);
+                m.lineTo(56, 108);
+                m.lineTo(44, 112);
+                // 3-й центральный правый клык
+                m.lineTo(39, 238);
+                m.lineTo(29, 268);
+                m.lineTo(21, 214);
+                m.lineTo(17, 115);
+                m.lineTo(5, 118);
+                // 2-й центральный левый клык
+                m.lineTo(-4, 228);
+                m.lineTo(-14, 258);
+                m.lineTo(-21, 204);
+                m.lineTo(-26, 112);
+                m.lineTo(-39, 108);
+                // 1-й левый клык
+                m.lineTo(-47, 178);
+                m.lineTo(-57, 208);
+                m.lineTo(-66, 158);
+                m.lineTo(-74, 58);
+                // Левая скула
+                m.lineTo(-108, 50);
+                m.lineTo(-128, 34);
+                m.lineTo(-116, 16);
+                m.lineTo(-148, 6);
+                m.lineTo(-162, -28);
+                m.closePath();
+                m.fill();
+
+                // Вертикальные потеки краски
+                const drips = [
+                    [-60, 52, 13, 148], [-49, 68, 7, 122],
+                    [-22, 82, 16, 176], [-10, 92, 8, 158],
+                    [20, 82, 17, 188], [32, 92, 9, 165],
+                    [60, 56, 14, 142], [70, 68, 7, 115],
+                    [-140, -10, 7, 78], [134, -14, 7, 84]
+                ];
+                drips.forEach(([dx, dy, dw, dlen]) => {
+                    let y = dy;
+                    while (y < dy + dlen) {
+                        const h = 4 + rand() * 8;
+                        const taper = 1 - ((y - dy) / dlen) * 0.65;
+                        m.fillRect(dx + (rand() - 0.5) * 3 - (dw * taper) / 2, y, Math.max(1.5, dw * taper), h);
+                        y += h * 0.85;
+                    }
+                });
+
+                // Вырезаем глазницы и носовую полость
+                m.globalCompositeOperation = 'destination-out';
+                m.fillStyle = '#000';
+                // Левая глазница
+                m.beginPath();
+                m.moveTo(-126, -52);
+                m.lineTo(-24, -26);
+                m.lineTo(-32, 14);
+                m.lineTo(-86, 22);
+                m.lineTo(-130, -10);
+                m.closePath();
+                m.fill();
+                // Правая глазница
+                m.beginPath();
+                m.moveTo(126, -52);
+                m.lineTo(24, -26);
+                m.lineTo(32, 14);
+                m.lineTo(86, 22);
+                m.lineTo(130, -10);
+                m.closePath();
+                m.fill();
+                // Нос
+                m.beginPath();
+                m.moveTo(0, 8);
+                m.lineTo(-24, 65);
+                m.lineTo(-6, 54);
+                m.lineTo(0, 72);
+                m.lineTo(6, 54);
+                m.lineTo(24, 65);
+                m.closePath();
+                m.fill();
+
+                // Потертости, поры и царапины на краске
+                for (let i = 0; i < 4200; i++) {
+                    const rx = (rand() - 0.5) * 360;
+                    const ry = (rand() - 0.5) * 460;
+                    const bias = ry < -85 ? 1.5 : 0.85;
+                    const sz = (0.8 + rand() * 2.8) * bias;
+                    m.fillStyle = `rgba(0,0,0,${0.35 + rand() * 0.65})`;
+                    m.fillRect(rx, ry, sz, sz * (0.6 + rand() * 1.3));
+                }
+
+                // Горизонтальные царапины
+                for (let i = 0; i < 60; i++) {
+                    m.fillStyle = `rgba(0,0,0,${0.4 + rand() * 0.55})`;
+                    m.fillRect(-180 + rand() * 220, -210 + rand() * 450, 25 + rand() * 130, 0.8 + rand() * 2);
+                }
+
+                // Брызги и внешние глитч-полосы
+                m.globalCompositeOperation = 'source-over';
+                for (let i = 0; i < 580; i++) {
+                    const a = rand() * Math.PI * 2;
+                    const r = 118 + rand() * 130;
+                    m.fillStyle = `rgba(255,255,255,${0.25 + rand() * 0.7})`;
+                    m.beginPath();
+                    m.arc(Math.cos(a) * r * 0.92, Math.sin(a) * r * 1.04 - 30, 0.6 + rand() * 2.2, 0, Math.PI * 2);
+                    m.fill();
+                }
+
+                for (let i = 0; i < 44; i++) {
+                    const gy = -190 + rand() * 410;
+                    const side = rand() > 0.5 ? 1 : -1;
+                    const gx = side * (65 + rand() * 90);
+                    const gw = 35 + rand() * 125;
+                    m.fillStyle = `rgba(255,255,255,${0.2 + rand() * 0.45})`;
+                    m.fillRect(gx - (side < 0 ? gw : 0), gy, gw, 0.9 + rand() * 1.8);
+                }
+
+                m.restore();
+                ctx.drawImage(mask, 0, 0);
+                return c.toDataURL('image/jpeg', 0.92);
+            }
+
+            // Управление источником фонового изображения
+            const skullLayers = [
+                document.getElementById('skullRed'),
+                document.getElementById('skullCyan'),
+                document.getElementById('skullBase'),
+                document.getElementById('skullSlice')
+            ];
+
+            function applySkullSource(src) {
+                skullLayers.forEach((img) => {
+                    img.src = src;
+                });
+            }
+
+            // Если локальный файл `_ (2)_2.jpg` недоступен в браузерной песочнице, подставляем идентичный процедурный череп
+            document.getElementById('skullBase').addEventListener('error', function onImgError() {
+                this.removeEventListener('error', onImgError);
+                applySkullSource(generateDistressedSkullDataURI());
+            });
+
+            // Кнопка ручной подмены фона [ BG ]
+            const bgSwapBtn = document.getElementById('bgSwapBtn');
+            const bgFileInput = document.getElementById('bgFileInput');
+            bgSwapBtn.addEventListener('click', () => bgFileInput.click());
+            bgFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    if (ev.target && typeof ev.target.result === 'string') {
+                        applySkullSource(ev.target.result);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // === 2. ПОСТРОЕНИЕ 7-СЕГМЕНТНЫХ LED-ЦИФР ===
+            const SEGMENT_MAP = {
+                '0': ['a', 'b', 'c', 'd', 'e', 'f'],
+                '1': ['b', 'c'],
+                '2': ['a', 'b', 'g', 'e', 'd'],
+                '3': ['a', 'b', 'g', 'c', 'd'],
+                '4': ['f', 'g', 'b', 'c'],
+                '5': ['a', 'f', 'g', 'c', 'd'],
+                '6': ['a', 'f', 'e', 'd', 'c', 'g'],
+                '7': ['a', 'b', 'c'],
+                '8': ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
+                '9': ['a', 'b', 'c', 'd', 'f', 'g']
+            };
+
+            function createLedDigit() {
+                const digit = document.createElement('div');
+                digit.className = 'led-digit';
+
+                const defs = [
+                    ['a', 'seg-h seg-a'],
+                    ['b', 'seg-v seg-b'],
+                    ['c', 'seg-v seg-c'],
+                    ['d', 'seg-h seg-d'],
+                    ['e', 'seg-v seg-e'],
+                    ['f', 'seg-v seg-f'],
+                    ['g', 'seg-h seg-g']
+                ];
+
+                const segEls = {};
+                defs.forEach(([key, cls]) => {
+                    const el = document.createElement('span');
+                    el.className = `seg ${cls}`;
+                    digit.appendChild(el);
+                    segEls[key] = el;
+                });
+
+                digit._segs = segEls;
+                return digit;
+            }
+
+            function renderGroup(container, str) {
+                while (container.children.length < str.length) {
+                    container.appendChild(createLedDigit());
+                }
+                while (container.children.length > str.length) {
+                    container.removeChild(container.lastChild);
+                }
+
+                for (let i = 0; i < str.length; i++) {
+                    const active = SEGMENT_MAP[str[i]] || [];
+                    const segs = container.children[i]._segs;
+                    Object.keys(segs).forEach((k) => {
+                        segs[k].classList.toggle('on', active.includes(k));
+                    });
+                }
+            }
+
+            // === 3. АНИМАЦИЯ ШУМА ПЛЕНКИ И РЕЗКИХ VHS-СРЕЗОВ ===
+            const noiseCanvas = document.getElementById('noiseCanvas');
+            const nctx = noiseCanvas.getContext('2d');
+            const skullSlice = document.getElementById('skullSlice');
+
+            function resizeNoise() {
+                noiseCanvas.width = Math.max(160, Math.floor(window.innerWidth / 3));
+                noiseCanvas.height = Math.max(160, Math.floor(window.innerHeight / 3));
+            }
+            resizeNoise();
+            window.addEventListener('resize', resizeNoise);
+
+            let lastNoiseTime = 0;
+            function animateNoise(now) {
+                if (now - lastNoiseTime > 55) {
+                    lastNoiseTime = now;
+                    const w = noiseCanvas.width;
+                    const h = noiseCanvas.height;
+                    const imgData = nctx.createImageData(w, h);
+                    const buf = new Uint32Array(imgData.data.buffer);
+                    for (let i = 0; i < buf.length; i++) {
+                        const v = (Math.random() * 255) | 0;
+                        buf[i] = (255 << 24) | (v << 16) | (v << 8) | v;
+                    }
+                    nctx.putImageData(imgData, 0, 0);
+                }
+                requestAnimationFrame(animateNoise);
+            }
+            requestAnimationFrame(animateNoise);
+
+            function triggerGlitchBurst(durationMs) {
+                const topPct = Math.floor(15 + Math.random() * 55);
+                const heightPct = Math.floor(6 + Math.random() * 14);
+                const shiftPx = Math.floor((Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 24));
+
+                skullSlice.style.clipPath = `inset(${topPct}% 0 ${100 - topPct - heightPct}% 0)`;
+                skullSlice.style.transform = `translateX(${shiftPx}px)`;
+                document.body.classList.add('glitch-active');
+
+                setTimeout(() => {
+                    document.body.classList.remove('glitch-active');
+                    skullSlice.style.clipPath = 'none';
+                    skullSlice.style.transform = 'none';
+                }, durationMs);
+            }
+
+            // Периодические случайные VHS-сбои
+            (function scheduleNextGlitch() {
+                const delay = 1800 + Math.random() * 3800;
+                setTimeout(() => {
+                    triggerGlitchBurst(65 + Math.random() * 110);
+                    if (Math.random() > 0.65) {
+                        setTimeout(() => triggerGlitchBurst(50 + Math.random() * 70), 130);
+                    }
+                    scheduleNextGlitch();
+                }, delay);
+            })();
+
+            // === 4. ТОЧНЫЙ ОБРАТНЫЙ ОТСЧЕТ ДО 16.12.2026 00:00:00 MSK ===
+            const groupDays = document.getElementById('groupDays');
+            const groupHours = document.getElementById('groupHours');
+            const groupMinutes = document.getElementById('groupMinutes');
+            const groupSeconds = document.getElementById('groupSeconds');
+
+            const timerMain = document.getElementById('timerMain');
+            const finaleContainer = document.getElementById('finale-container');
+            const testZeroBtn = document.getElementById('testZeroBtn');
+            const resetPreviewBtn = document.getElementById('resetPreviewBtn');
+
+            let isTestZero = false;
+            let lastRenderedState = '';
+
+            function showFinale(isTest) {
+                timerMain.classList.add('hidden');
+                finaleContainer.classList.remove('hidden');
+                finaleContainer.classList.add('flex');
+                resetPreviewBtn.classList.toggle('hidden', !isTest);
+                triggerGlitchBurst(260);
+            }
+
+            function hideFinale() {
+                isTestZero = false;
+                finaleContainer.classList.add('hidden');
+                finaleContainer.classList.remove('flex');
+                timerMain.classList.remove('hidden');
+                triggerGlitchBurst(140);
+            }
+
+            function tick() {
+                if (isTestZero) return;
+
+                const diff = TARGET_MS - Date.now();
+                if (diff <= 0) {
+                    renderGroup(groupDays, '00');
+                    renderGroup(groupHours, '00');
+                    renderGroup(groupMinutes, '00');
+                    renderGroup(groupSeconds, '00');
+                    showFinale(false);
+                    return;
+                }
+
+                const days = Math.floor(diff / 86400000);
+                const hours = Math.floor((diff % 86400000) / 3600000);
+                const minutes = Math.floor((diff % 3600000) / 60000);
+                const seconds = Math.floor((diff % 60000) / 1000);
+
+                const dStr = days >= 100 ? String(days).padStart(3, '0') : String(days).padStart(2, '0');
+                const hStr = String(hours).padStart(2, '0');
+                const mStr = String(minutes).padStart(2, '0');
+                const sStr = String(seconds).padStart(2, '0');
+
+                const stateKey = `${dStr}:${hStr}:${mStr}:${sStr}`;
+                if (stateKey !== lastRenderedState) {
+                    lastRenderedState = stateKey;
+                    renderGroup(groupDays, dStr);
+                    renderGroup(groupHours, hStr);
+                    renderGroup(groupMinutes, mStr);
+                    renderGroup(groupSeconds, sStr);
+                }
+            }
+
+            testZeroBtn.addEventListener('click', () => {
+                isTestZero = true;
+                showFinale(true);
+            });
+
+            resetPreviewBtn.addEventListener('click', () => {
+                hideFinale();
+                lastRenderedState = '';
+                tick();
+            });
+
+            tick();
+            setInterval(tick, 100);
+        })();
+    </script>
+</body>
+</html>
